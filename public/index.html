@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#d3e7ef" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <title>Paint the Town Green</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/town.js" defer></script>
+    <script src="/queue.js" defer></script>
+    <script src="/pwa.js" defer></script>
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="hero">
+      <div class="wrap bar">
+        <span class="brand">Paint the Town Green</span>
+        <span class="who"
+          ><button id="installBtn" class="link" type="button" hidden>Install app</button>
+          <span id="username"></span>
+          <button id="logoutBtn" class="link" type="button">Log out</button>
+        </span>
+      </div>
+      <div class="wrap hero-text">
+        <h1 id="headline">Loading the town…</h1>
+        <p id="subline"></p>
+        <button class="primary" type="button" data-open-form>Log a tree</button>
+      </div>
+      <div id="town" class="town"></div>
+    </header>
+
+    <main class="wrap">
+      <p id="pageError" class="notice error" role="alert" hidden></p>
+      <p id="offlineNote" class="notice" role="status" hidden>No connection. These are your last saved numbers. You can still log trees, and they'll be sent later.</p>
+
+      <section id="pending" class="pending" hidden>
+        <div class="section-head">
+          <h2 id="pendingTitle"></h2>
+          <button id="sendNowBtn" class="secondary" type="button">Send now</button>
+        </div>
+        <ul id="pendingList"></ul>
+        <p id="pendingOthers" class="hint"></p>
+      </section>
+
+      <section class="mine" aria-label="Your progress">
+        <dl class="figures">
+          <div><dt>Your trees</dt><dd id="myTrees">–</dd></div>
+          <div><dt>Your points</dt><dd id="myPoints">–</dd></div>
+          <div><dt>Your place</dt><dd id="myPlace">–</dd></div>
+        </dl>
+        <div class="level">
+          <p><strong id="levelName"></strong> <span id="levelNext"></span></p>
+          <div id="levelMeter" class="meter" role="progressbar" aria-labelledby="levelName" aria-describedby="levelNext" aria-valuemin="0"><span></span></div>
+        </div>
+      </section>
+
+      <div class="columns">
+        <aside>
+          <section>
+            <div class="section-head">
+              <h2>Trees by month</h2>
+              <div class="switch" role="group" aria-label="Whose trees to count">
+                <button type="button" data-series="you" aria-pressed="true">You</button>
+                <button type="button" data-series="everyone" aria-pressed="false">Everyone</button>
+              </div>
+            </div>
+            <div id="chart" class="chart"></div>
+            <details>
+              <summary>View as a table</summary>
+              <table id="chartTable">
+                <thead><tr><th>Month</th><th class="num">You</th><th class="num">Everyone</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </details>
+          </section>
+
+          <section>
+            <h2>Top planters</h2>
+            <table id="leaderboard">
+              <thead><tr><th>Place</th><th>Name</th><th class="num">Trees</th><th class="num">Points</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <p id="leaderboardEmpty" class="empty" hidden>Nobody has logged a tree yet. First place is open.</p>
+          </section>
+        </aside>
+
+        <section class="feed-section">
+          <div class="section-head">
+            <h2>Latest trees</h2>
+            <div class="switch" role="group" aria-label="Which trees to show">
+              <button type="button" data-show="all" aria-pressed="true">Everyone</button>
+              <button type="button" data-show="mine" aria-pressed="false">Mine</button>
+            </div>
+          </div>
+          <div id="feed" class="feed"></div>
+          <div id="feedEmpty" class="empty" hidden>
+            <p>No trees here yet. Plant one, take its photo and log it.</p>
+            <button class="primary" type="button" data-open-form>Log a tree</button>
+          </div>
+          <button id="moreBtn" class="secondary" type="button" hidden>Show more trees</button>
+        </section>
+      </div>
+    </main>
+
+    <dialog id="treeDialog" aria-labelledby="dialogTitle">
+      <form id="treeForm" novalidate>
+        <div class="section-head">
+          <h2 id="dialogTitle">Log a tree</h2>
+          <button id="closeDialog" class="link" type="button">Close</button>
+        </div>
+
+        <fieldset class="photo">
+          <legend>Photo of the tree</legend>
+          <video id="camera" autoplay playsinline muted hidden></video>
+          <img id="preview" alt="Your tree photo" hidden />
+          <div class="photo-actions">
+            <button id="cameraBtn" class="secondary" type="button">Use camera</button>
+            <button id="snapBtn" class="primary" type="button" hidden>Take photo</button>
+            <label id="fileLabel" class="secondary filebtn">Choose a photo<input id="fileInput" type="file" accept="image/*" /></label>
+            <input id="nativeCamera" type="file" accept="image/*" capture="environment" hidden />
+          </div>
+          <p id="photoNote" class="hint" role="status"></p>
+        </fieldset>
+
+        <label for="treeType">Type of tree</label>
+        <input id="treeType" name="tree_type" list="treeTypes" maxlength="100" autocomplete="off" required />
+        <datalist id="treeTypes">
+          <option>Acacia</option><option>Avocado</option><option>Bamboo</option>
+          <option>Croton</option><option>Grevillea</option><option>Guava</option>
+          <option>Jacaranda</option><option>Macadamia</option><option>Mango</option>
+          <option>Meru oak</option><option>Moringa</option><option>Neem</option>
+          <option>Olive</option><option>Podo</option>
+        </datalist>
+
+        <label for="location">Where you planted it</label>
+        <input id="location" name="location" maxlength="255" aria-describedby="locationHint" required />
+        <p id="locationHint" class="hint">A place name, such as a school, estate or town. Everyone can see this.</p>
+        <button id="locateBtn" class="secondary small" type="button">Add my exact position</button>
+        <p id="locateNote" class="hint" role="status"></p>
+
+        <label for="datePlanted">Date planted</label>
+        <input id="datePlanted" name="date_planted" type="date" required />
+
+        <p id="formError" class="notice error" role="alert" hidden></p>
+        <button id="submitBtn" class="primary wide" type="submit">Log this tree</button>
+      </form>
+    </dialog>
+
+    <dialog id="installHelp" aria-labelledby="installTitle">
+      <h2 id="installTitle">Install on your iPhone or iPad</h2>
+      <ol>
+        <li>Tap the Share button in your browser.</li>
+        <li>Choose “Add to Home Screen”.</li>
+        <li>Tap “Add”.</li>
+      </ol>
+      <form method="dialog"><button class="primary wide">Got it</button></form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status"></div>
+  </body>
+</html>
